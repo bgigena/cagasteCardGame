@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+*.log
+public/baraja.png
+downloadSprite.js
+slice.js
+dim.js

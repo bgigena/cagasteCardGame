@@ -1,0 +1,143 @@
+/* ── Modal base ─────────────────────────────────────────── */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  backdrop-filter: blur(4px);
+  animation: fadeIn 0.25s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.modal-box {
+  background: linear-gradient(160deg, #1a2a1a 0%, #0d1a0d 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  padding: 32px 36px;
+  min-width: 380px;
+  max-width: 560px;
+  width: 90%;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+  animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(30px);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* ── Title ──────────────────────────────────────────────── */
+.modal-title {
+  margin: 0 0 20px 0;
+  font-size: 1.4rem;
+  color: #ffd700;
+  text-align: center;
+  letter-spacing: 0.05em;
+}
+
+/* ── Table ──────────────────────────────────────────────── */
+.result-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.result-table th {
+  color: #aaa;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  text-align: left;
+}
+
+.result-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  color: #ddd;
+}
+
+.row-hit td {
+  color: #66ff99;
+  background: rgba(100, 255, 130, 0.06);
+}
+
+.row-miss td {
+  color: #ff8080;
+}
+
+/* ── Hint ───────────────────────────────────────────────── */
+.modal-hint {
+  text-align: center;
+  color: #666;
+  font-size: 0.8rem;
+  margin-top: 18px;
+}
+
+/* ── Game Over extras ───────────────────────────────────── */
+.gameover-box {
+  text-align: center;
+}
+
+.winner-crown {
+  font-size: 4rem;
+  animation: bounce 1s infinite alternate;
+}
+
+@keyframes bounce {
+  from {
+    transform: translateY(0);
+  }
+
+  to {
+    transform: translateY(-10px);
+  }
+}
+
+.winner-name {
+  font-size: 2rem;
+  color: #ffd700;
+  margin: 8px 0 4px 0;
+  text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+}
+
+.winner-subtitle {
+  color: #aaa;
+  margin: 0 0 8px 0;
+}
+
+.restart-btn {
+  margin-top: 28px;
+  padding: 12px 32px;
+  font-size: 1rem;
+  background: #ffd700;
+  color: #111;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.restart-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 4px 16px rgba(255, 215, 0, 0.4);
+}

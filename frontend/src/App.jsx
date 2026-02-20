@@ -1,12 +1,14 @@
-import { useState, useMemo } from 'react'
+import { useState } from 'react'
 import { useGameStore } from './store.js'
 import { Scoreboard } from './Scoreboard.jsx'
+import { HandResultModal, GameOverModal } from './Modals.jsx'
 
 function App() {
-  const { joined, error, connect, players, setReady, gameState, privateHand, makePrediction, playCard } = useGameStore();
+  const { joined, error, connect, startSolo, restart, players, setReady, gameState, privateHand, makePrediction, playCard } = useGameStore();
   const [roomInput, setRoomInput] = useState('');
   const [nameInput, setNameInput] = useState('');
-
+  const [soloName, setSoloName] = useState('');
+  const [botCount, setBotCount] = useState(3);
   const [localPred, setLocalPred] = useState(0);
 
   const handleJoin = (e) => {
@@ -14,10 +16,17 @@ function App() {
     if (roomInput && nameInput) connect(roomInput, nameInput);
   };
 
+  const handleSolo = (e) => {
+    e.preventDefault();
+    if (!soloName) return;
+    const roomId = `solo-${Date.now()}`;
+    startSolo(roomId, soloName, botCount);
+  };
+
   const getSeatPosition = (index, total) => {
-    const angle = (index / total) * Math.PI * 2 + Math.PI / 2; // Empezar abajo
-    const radiusX = 45; // % del ancho
-    const radiusY = 45; // % del alto
+    const angle = (index / total) * Math.PI * 2 + Math.PI / 2;
+    const radiusX = 45;
+    const radiusY = 45;
     return {
       left: `${50 + Math.cos(angle) * radiusX}% `,
       top: `${50 + Math.sin(angle) * radiusY}% `
@@ -28,12 +37,33 @@ function App() {
     return (
       <div className="lobby-container">
         <h1>La Predicción</h1>
-        <form onSubmit={handleJoin} className="lobby-form">
-          <input placeholder="Tu Nombre" value={nameInput} onChange={e => setNameInput(e.target.value)} required />
-          <input placeholder="ID de la Sala" value={roomInput} onChange={e => setRoomInput(e.target.value)} required />
-          <button type="submit">Entrar</button>
-          {error && <p className="error">{error}</p>}
-        </form>
+        <div style={{ display: 'flex', gap: '40px', flexWrap: 'wrap', justifyContent: 'center', marginTop: '20px' }}>
+
+          {/* Solo Play */}
+          <div style={{ background: 'rgba(255,255,255,0.07)', padding: '28px', borderRadius: '14px', minWidth: '240px' }}>
+            <h2 style={{ margin: '0 0 16px 0', fontSize: '1.1rem', color: '#ffd700' }}>🤖 Jugar Solo vs Bots</h2>
+            <form onSubmit={handleSolo} className="lobby-form">
+              <input placeholder="Tu Nombre" value={soloName} onChange={e => setSoloName(e.target.value)} required />
+              <label style={{ fontSize: '0.85rem', color: '#ccc', marginTop: '8px' }}>
+                Cantidad de Bots: <strong>{botCount}</strong>
+              </label>
+              <input type="range" min="1" max="9" value={botCount} onChange={e => setBotCount(Number(e.target.value))}
+                style={{ width: '100%', margin: '4px 0 12px 0' }} />
+              <button type="submit" style={{ background: '#ffd700', color: '#111' }}>¡Jugar!</button>
+            </form>
+          </div>
+
+          {/* Multiplayer */}
+          <div style={{ background: 'rgba(255,255,255,0.07)', padding: '28px', borderRadius: '14px', minWidth: '240px' }}>
+            <h2 style={{ margin: '0 0 16px 0', fontSize: '1.1rem', color: '#4fc3f7' }}>🌐 Multijugador</h2>
+            <form onSubmit={handleJoin} className="lobby-form">
+              <input placeholder="Tu Nombre" value={nameInput} onChange={e => setNameInput(e.target.value)} required />
+              <input placeholder="ID de la Sala" value={roomInput} onChange={e => setRoomInput(e.target.value)} required />
+              <button type="submit">Entrar</button>
+            </form>
+          </div>
+        </div>
+        {error && <p className="error" style={{ marginTop: '20px' }}>{error}</p>}
       </div>
     );
   }
@@ -47,6 +77,10 @@ function App() {
       </header>
 
       {gameState && <Scoreboard gameState={gameState} />}
+
+      {/* Modales de resultados */}
+      <HandResultModal gameState={gameState} onClose={() => { }} />
+      <GameOverModal gameState={gameState} onRestart={restart} />
 
       {!gameState ? (
         <div className="waiting-room">
@@ -77,23 +111,27 @@ function App() {
               const playedCard = playedCardObj?.card;
               const pred = gameState.predictions[p.id];
               const won = gameState.tricksWon[p.id];
+              const isMe = myPlayerInfo && p.id === myPlayerInfo.id;
+              const handSize = gameState.handSizes ? gameState.handSizes[p.id] : 0;
 
               let displayCard = null;
               if (playedCard) {
-                const suitSymbol = { oro: '🪙', copa: '🍷', espada: '🗡️', basto: '🌿' }[playedCard.suit];
-                let displayCenter = suitSymbol;
-                if (playedCard.value === 10) displayCenter = '👸';
-                if (playedCard.value === 11) displayCenter = '🐴';
-                if (playedCard.value === 12) displayCenter = '🤴';
-
-                const pintaClass = `pinta-${playedCard.suit}`;
-                const suitClass = `suit-${playedCard.suit}`;
-
                 displayCard = (
-                  <div style={{ position: 'absolute', top: '-110px', left: '50%', transform: 'translateX(-50%) scale(0.6)' }} className={`card ${pintaClass}`}>
-                    <div className={`card-top ${suitClass}`}>{playedCard.value} {suitSymbol}</div>
-                    <div className="card-center">{displayCenter}</div>
-                    <div className="card-bottom">{playedCard.value} {suitSymbol}</div>
+                  <img
+                    src={`/cards/${playedCard.suit}-${playedCard.value}.png`}
+                    alt={`${playedCard.value} de ${playedCard.suit}`}
+                    style={{ position: 'absolute', top: '-105px', left: '50%', transform: 'translateX(-50%)', width: '60px', borderRadius: '4px', boxShadow: '0 2px 8px rgba(0,0,0,0.7)' }}
+                  />
+                );
+              }
+
+              let opponentHand = null;
+              if (!isMe && handSize > 0) {
+                opponentHand = (
+                  <div style={{ display: 'flex', flexDirection: 'row', position: 'absolute', bottom: '-45px', left: '50%', transform: 'translateX(-50%)' }}>
+                    {Array.from({ length: handSize }).map((_, i) => (
+                      <div key={i} className="card-back" style={{ marginLeft: i > 0 ? '-20px' : '0' }}></div>
+                    ))}
                   </div>
                 );
               }
@@ -106,39 +144,42 @@ function App() {
                     {pred !== undefined ? `P: ${pred} | G: ${won}` : 'Pensando...'}
                   </div>
                   {displayCard}
+                  {opponentHand}
                 </div>
               );
             })}
           </div>
 
           <div className="my-hand-container">
-            {gameState.state === 'PREDICTING' && gameState.predictions[myPlayerInfo.id] === undefined && (
-              <div style={{ background: 'rgba(0,0,0,0.8)', padding: '15px', borderRadius: '10px', marginRight: '20px' }}>
-                <h3>Tu predicción:</h3>
-                <input type="number" min="0" max={gameState.cardsToDeal} value={localPred} onChange={e => setLocalPred(parseInt(e.target.value))} style={{ width: '50px', marginRight: '10px' }} />
-                <button onClick={() => makePrediction(localPred)}>Predecir</button>
+            {gameState.state === 'PREDICTING' && (
+              <div style={{ background: 'rgba(0,0,0,0.8)', padding: '15px', borderRadius: '10px', marginRight: '30px', zIndex: 20 }}>
+                {gameState.turnIndex === gameState.players.findIndex(p => p.id === myPlayerInfo.id) ? (
+                  <>
+                    <h3 style={{ margin: '0 0 10px 0' }}>Tu turno de predecir:</h3>
+                    {gameState.forbiddenPrediction !== null && (
+                      <p style={{ color: '#ff9800', margin: '0 0 10px 0', fontSize: '0.9rem' }}>
+                        Prohibido elegir: <strong>{gameState.forbiddenPrediction}</strong>
+                      </p>
+                    )}
+                    <input type="number" min="0" max={gameState.cardsToDeal} value={localPred} onChange={e => setLocalPred(parseInt(e.target.value))} style={{ width: '50px', marginRight: '10px', padding: '5px', fontSize: '1rem' }} />
+                    <button onClick={() => makePrediction(localPred)} style={{ padding: '5px 10px', fontSize: '1rem' }}>Predecir</button>
+                    {error && <p style={{ color: '#ff4c4c', margin: '10px 0 0 0', maxWidth: '200px', fontSize: '0.8rem' }}>{error}</p>}
+                  </>
+                ) : (
+                  <h3 style={{ margin: '0' }}>Esperando a que {gameState.players[gameState.turnIndex]?.name} prediga...</h3>
+                )}
               </div>
             )}
 
-            {privateHand.map(card => {
-              const suitSymbol = { oro: '🪙', copa: '🍷', 'espada': '🗡️', basto: '🌿' }[card.suit];
-              const isCourtCard = card.value >= 10;
-              let displayCenter = suitSymbol;
-              if (card.value === 10) displayCenter = '👸'; // Sota
-              if (card.value === 11) displayCenter = '🐴'; // Caballo
-              if (card.value === 12) displayCenter = '🤴'; // Rey
-
-              const pintaClass = `pinta-${card.suit}`;
-              const suitClass = `suit-${card.suit}`;
-
-              return (
-                <div key={card.id} className={`card ${pintaClass}`} onClick={() => playCard(card.id)}>
-                  <div className={`card-top ${suitClass}`}>{card.value} {suitSymbol}</div>
-                  <div className="card-center">{displayCenter}</div>
-                  <div className={`card-bottom ${suitClass}`}>{card.value} {suitSymbol}</div>
-                </div>
-              );
-            })}
+            {privateHand.map(card => (
+              <img
+                key={card.id}
+                src={`/cards/${card.suit}-${card.value}.png`}
+                alt={`${card.value} de ${card.suit}`}
+                className="card"
+                onClick={() => playCard(card.id)}
+              />
+            ))}
           </div>
         </main>
       )}

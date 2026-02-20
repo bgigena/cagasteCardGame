@@ -13,10 +13,21 @@ export const useGameStore = create((set, get) => ({
   joined: false,
   error: null,
 
+  startSolo: (roomId, playerName, botCount) => {
+    socket.connect();
+    set({ roomId, playerName, joined: true });
+    socket.emit('start_solo', { roomId, playerName, botCount });
+  },
+
   connect: (roomId, playerName) => {
     socket.connect();
     set({ roomId, playerName });
     socket.emit('join_room', { roomId, playerName });
+  },
+
+  restart: () => {
+    socket.disconnect();
+    set({ joined: false, gameState: null, players: [], privateHand: [], roomId: '', playerName: '', error: null });
   },
 
   setReady: () => {
