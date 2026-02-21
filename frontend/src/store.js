@@ -1,7 +1,10 @@
 import { create } from 'zustand';
 import { io } from 'socket.io-client';
 
-const socket = io('http://localhost:3001', { autoConnect: false });
+// Si estamos en producción (servido por el backend Express), conectarse al mismo host ("/")
+// Si estamos desarrollando (Vite en el 5173), tirar la red al puerto 3001 local.
+const socketUrl = import.meta.env.PROD ? '/' : 'http://localhost:3001';
+const socket = io(socketUrl, { autoConnect: false });
 
 export const useGameStore = create((set, get) => ({
   socket,

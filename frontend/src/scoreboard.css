@@ -8,8 +8,6 @@
   padding: 15px;
   box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
   z-index: 100;
-  max-width: 350px;
-  overflow-x: auto;
 }
 
 .scoreboard-title {

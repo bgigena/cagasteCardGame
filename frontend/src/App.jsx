@@ -10,6 +10,7 @@ function App() {
   const [soloName, setSoloName] = useState('');
   const [botCount, setBotCount] = useState(3);
   const [localPred, setLocalPred] = useState(0);
+  const [showRules, setShowRules] = useState(false);
 
   const handleJoin = (e) => {
     e.preventDefault();
@@ -25,8 +26,9 @@ function App() {
 
   const getSeatPosition = (index, total) => {
     const angle = (index / total) * Math.PI * 2 + Math.PI / 2;
-    const radiusX = 45;
-    const radiusY = 45;
+    // Borde exacto de la mesa
+    const radiusX = 52;
+    const radiusY = 54;
     return {
       left: `${50 + Math.cos(angle) * radiusX}% `,
       top: `${50 + Math.sin(angle) * radiusY}% `
@@ -36,6 +38,29 @@ function App() {
   if (!joined) {
     return (
       <div className="lobby-container">
+        {showRules && (
+          <div className="modal-overlay" style={{ zIndex: 1000 }}>
+            <div className="modal-content" style={{ maxWidth: '600px', textAlign: 'left' }}>
+              <h2>Reglas de La Predicción</h2>
+              <ul style={{ fontSize: '1rem', lineHeight: '1.5' }}>
+                <li><strong>Objetivo:</strong> Llegar a 45 puntos prediciendo cuántas rondas (bazas) vas a ganar en cada mano.</li>
+                <li><strong>Cartas:</strong> Se usan 2 mazos de cartas españolas (96). No importan los palos, solo los números (1 al 12).</li>
+                <li><strong>Jerarquía:</strong> La carta más alta gana. A igual número, gana el primero que la tiró en la mesa.</li>
+                <li><strong>Puntos:</strong> Si acertás tu predicción clavada, ganás esos puntos + 3 (ej: predigo 2 y gano 2 = 5pts). Si predecís 0 y ganás 0 = 2pts. Si le errás, ¡no sumás nada!</li>
+                <li><strong>Progresión:</strong> Se reparten 3, 5, 7, 9 cartas y luego vuelve a bajar.</li>
+              </ul>
+              <button onClick={() => setShowRules(false)} style={{ marginTop: '20px' }}>Entendido</button>
+            </div>
+          </div>
+        )}
+
+        <button
+          onClick={() => setShowRules(true)}
+          style={{ position: 'absolute', top: '20px', left: '20px', borderRadius: '50%', width: '40px', height: '40px', fontSize: '1.2rem', fontWeight: 'bold', background: 'var(--accent)', color: 'black', border: 'none', cursor: 'pointer', zIndex: 100 }}
+        >
+          ?
+        </button>
+
         <h1>La Predicción</h1>
         <div style={{ display: 'flex', gap: '40px', flexWrap: 'wrap', justifyContent: 'center', marginTop: '20px' }}>
 
@@ -73,7 +98,15 @@ function App() {
   return (
     <div className="game-container">
       <header className="game-header">
-        <h1>Sala: {useGameStore.getState().roomId}</h1>
+        {gameState && (
+          <div className="game-info-badge">
+            <strong>Mano {gameState.currentHandIndex + 1}</strong>
+            <span style={{ opacity: 0.5 }}>|</span>
+            Repartidas: {gameState.cardsToDeal}
+            <span style={{ opacity: 0.5 }}>|</span>
+            <span className="state-badge">{gameState.state}</span>
+          </div>
+        )}
       </header>
 
       {gameState && <Scoreboard gameState={gameState} />}
@@ -96,13 +129,34 @@ function App() {
         </div>
       ) : (
         <main className="poker-table-container">
-          <div className="poker-table">
-            <div className="table-center">
-              Mano: {gameState.currentHandIndex + 1} <br />
-              Repartidas: {gameState.cardsToDeal} <br />
-              <span style={{ fontSize: '1rem', color: '#ffeb3b' }}>{gameState.state}</span>
-            </div>
+          <div className="predictions-sidebar">
+            <table className="predictions-table">
+              <thead>
+                <tr>
+                  <th>JUGADOR</th>
+                  <th>PREDICCIÓN</th>
+                  <th>GANADAS</th>
+                </tr>
+              </thead>
+              <tbody>
+                {gameState.players.map(p => {
+                  const pred = gameState.predictions[p.id];
+                  // If prediction not made yet, display a dash or '?'
+                  const displayPred = pred !== undefined ? pred : '-';
+                  const won = gameState.tricksWon[p.id] || 0;
+                  return (
+                    <tr key={p.id}>
+                      <td>{p.name}</td>
+                      <td>{displayPred}</td>
+                      <td>{won}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
 
+          <div className="poker-table">
             {/* Renderizar Jugadores */}
             {gameState.players.map((p, index) => {
               const pos = getSeatPosition(index, gameState.players.length);
@@ -114,21 +168,52 @@ function App() {
               const isMe = myPlayerInfo && p.id === myPlayerInfo.id;
               const handSize = gameState.handSizes ? gameState.handSizes[p.id] : 0;
 
+              // Calculate directional vector towards the center to offset the played card
+              const centerX = 50;
+              const centerY = 50;
+              const seatX = parseFloat(pos.left);
+              const seatY = parseFloat(pos.top);
+
+              // Vector pointing from seat to center
+              const dx = centerX - seatX;
+              const dy = centerY - seatY;
+
+              // Normalize the vector
+              const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+              const nx = dx / dist;
+              const ny = dy / dist;
+
+              // Distance to push the played card from the border into the center 
+              const cardOffset = 25;
+              const playX = nx * cardOffset;
+              const playY = ny * cardOffset;
+
+              // Base rotation pointing to center
+              const angleDeg = Math.atan2(dy, dx) * (180 / Math.PI) + 90;
+
               let displayCard = null;
               if (playedCard) {
+                // If it's me playing, the seat is exactly at bottom center (+90 deg offset)
+                // For a more natural look, we rotate the card so it points center.
                 displayCard = (
                   <img
                     src={`/cards/${playedCard.suit}-${playedCard.value}.png`}
                     alt={`${playedCard.value} de ${playedCard.suit}`}
-                    style={{ position: 'absolute', top: '-105px', left: '50%', transform: 'translateX(-50%)', width: '60px', borderRadius: '4px', boxShadow: '0 2px 8px rgba(0,0,0,0.7)' }}
+                    className="played-card"
+                    style={{
+                      '--tx': `${playX}vw`,
+                      '--ty': `${playY}vh`,
+                      '--rot': `${angleDeg}deg`
+                    }}
                   />
                 );
               }
 
               let opponentHand = null;
               if (!isMe && handSize > 0) {
+                // Posicionar las cartas del oponente un poquito hacia adentro de su nombre (hacia la mesa)
                 opponentHand = (
-                  <div style={{ display: 'flex', flexDirection: 'row', position: 'absolute', bottom: '-45px', left: '50%', transform: 'translateX(-50%)' }}>
+                  <div style={{ display: 'flex', flexDirection: 'row', position: 'absolute', top: `${ny * 55}px`, left: `calc(50% + ${nx * 55}px)`, transform: 'translate(-50%, -50%)' }}>
                     {Array.from({ length: handSize }).map((_, i) => (
                       <div key={i} className="card-back" style={{ marginLeft: i > 0 ? '-20px' : '0' }}></div>
                     ))}
@@ -139,10 +224,6 @@ function App() {
               return (
                 <div key={p.id} className="player-seat" style={{ ...pos, border: isTurn ? '3px solid yellow' : 'none' }}>
                   <strong>{p.name}</strong>
-                  <div style={{ fontSize: '0.8rem' }}>Pts: {gameState.scores[p.id]}</div>
-                  <div style={{ fontSize: '0.8rem', color: '#aaa' }}>
-                    {pred !== undefined ? `P: ${pred} | G: ${won}` : 'Pensando...'}
-                  </div>
                   {displayCard}
                   {opponentHand}
                 </div>

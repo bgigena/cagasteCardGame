@@ -1,4 +1,5 @@
 // Lógica principal del juego de cartas
+import { botLearnFromHand } from './bot.js';
 
 export class GameEngine {
   constructor(players) {
@@ -25,9 +26,10 @@ export class GameEngine {
 
   generateDeck() {
     const deck = [];
+    const values = [1, 2, 3, 4, 5, 6, 7, 10, 11, 12]; // Baraja española: sin 8 ni 9
     for (let m = 0; m < 2; m++) {
       for (let suit of ['oro', 'copa', 'espada', 'basto']) {
-        for (let v = 1; v <= 12; v++) {
+        for (let v of values) {
           deck.push({ value: v, suit, id: `${m}-${suit}-${v}` });
         }
       }
@@ -60,12 +62,31 @@ export class GameEngine {
   }
 
   setPrediction(playerId, amount) {
-    if (this.state !== 'PREDICTING') return;
+    if (this.state !== 'PREDICTING') return { error: 'No estamos en fase de predicción.' };
+
+    const expectedPlayerId = this.players[this.turnIndex].id;
+    if (playerId !== expectedPlayerId) {
+      return { error: 'Aún no es tu turno de predecir.' };
+    }
+
+    const isLastToPredict = Object.keys(this.predictions).length === this.players.length - 1;
+
+    if (isLastToPredict) {
+      const currentSum = Object.values(this.predictions).reduce((a, b) => a + b, 0);
+      const cardsToDeal = this.handsSequence[this.currentHandIndex];
+      if (currentSum + amount === cardsToDeal) {
+        return { error: `La suma de predicciones no puede ser igual a las cartas repartidas (${cardsToDeal}). Estás obligado a elegir algo distinto a ${amount}.` };
+      }
+    }
+
     this.predictions[playerId] = amount;
+    this.turnIndex = (this.turnIndex + 1) % this.players.length;
 
     if (Object.keys(this.predictions).length === this.players.length) {
       this.state = 'PLAYING';
+      this.turnIndex = this.trickStarterIndex;
     }
+    return { success: true };
   }
 
   playCard(playerId, cardId) {
@@ -124,6 +145,12 @@ export class GameEngine {
       if (pred === won) {
         this.scores[p.id] += pred === 0 ? 2 : (pred + 3);
       }
+
+      // Si es un bot, hacer que aprenda de esta mano
+      if (p.isBot) {
+        // Necesitamos importar botLearnFromHand arriba
+        botLearnFromHand(pred, won);
+      }
     }
 
     const isGameOver = Object.values(this.scores).some(s => s >= this.targetScore);
@@ -137,6 +164,21 @@ export class GameEngine {
   }
 
   getState() {
+    const handSizes = {};
+    for (const p of this.players) {
+      handSizes[p.id] = this.hands[p.id] ? this.hands[p.id].length : 0;
+    }
+
+    let forbiddenPrediction = null;
+    if (this.state === 'PREDICTING' && Object.keys(this.predictions).length === this.players.length - 1) {
+      const currentSum = Object.values(this.predictions).reduce((a, b) => a + b, 0);
+      const cardsToDeal = this.handsSequence[this.currentHandIndex];
+      const diff = cardsToDeal - currentSum;
+      if (diff >= 0 && diff <= cardsToDeal) {
+        forbiddenPrediction = diff;
+      }
+    }
+
     return {
       scores: this.scores,
       predictions: this.predictions,
@@ -148,7 +190,9 @@ export class GameEngine {
       tableCards: this.tableCards,
       state: this.state,
       players: this.players,
-      trickWinner: this.trickWinner
+      trickWinner: this.trickWinner,
+      handSizes,
+      forbiddenPrediction
     };
   }
 }

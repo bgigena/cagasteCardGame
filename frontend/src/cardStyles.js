@@ -1,79 +1,43 @@
-const colors = {
-  oro: '#ffd700', // Gold
-  copa: '#ff4c4c', // Red
-  espada: '#4c8cff', // Blue
-  basto: '#4caf50' // Green
-};
-
-const symbols = {
-  oro: '🪙',
-  copa: '🍷',
-  espada: '🗡️',
-  basto: '🌿'
-};
-
 const generateCardCSS = () => {
-  let css = `
+  return `
 .card {
   width: 80px;
-  height: 120px;
-  background: white;
-  color: black;
-  border-radius: 8px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 5px;
-  font-weight: bold;
-  font-size: 20px;
-  border: 2px solid #ccc;
+  height: 124px;
+  border-radius: 6px;
   cursor: pointer;
   transition: transform 0.2s, box-shadow 0.2s;
-  box-shadow: 0 4px 8px rgba(0,0,0,0.3);
-  margin: 0 5px;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+  margin: 0 -8px;
   user-select: none;
-  background-image: radial-gradient(circle at center, #ffffff 0%, #f0f0f0 100%);
+  background-size: cover;
+  background-position: center;
+  background-color: white;
+  display: inline-block;
 }
 
-.card:hover {
-  transform: translateY(-20px);
-  box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+.my-hand-container .card:hover {
+  transform: translateY(-24px);
+  box-shadow: 0 12px 24px rgba(0,0,0,0.7);
+  z-index: 10;
+  position: relative;
 }
 
-.card-top {
-  display: flex;
-  justify-content: flex-start;
-  align-items: flex-start;
+.card-back {
+  width: 54px;
+  height: 80px;
+  border-radius: 4px;
+  border: 3px solid white;
+  background-color: #003d99;
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent, transparent 4px,
+    rgba(255,255,255,0.15) 4px, rgba(255,255,255,0.15) 8px
+  );
+  box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+  display: inline-block;
+  margin: 0 -20px;
 }
-
-.card-center {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  font-size: 36px;
-  flex: 1;
-}
-
-.card-bottom {
-  display: flex;
-  justify-content: flex-end;
-  align-items: flex-end;
-  transform: rotate(180deg);
-}
-
-.suit-oro { color: ${colors.oro}; text-shadow: 1px 1px 0px #000; }
-.suit-copa { color: ${colors.copa}; }
-.suit-espada { color: ${colors.espada}; }
-.suit-basto { color: ${colors.basto}; }
-
-/* Bordes específicos del palo (la 'pinta' española) */
-.pinta-oro { border-top: 4px solid white; } /* Sin cortes */
-.pinta-copa { border-top: 4px dashed ${colors.copa}; } /* 1 corte */
-.pinta-espada { border-top: 4px dotted ${colors.espada}; } /* 2 cortes */
-.pinta-basto { border-top: 4px double ${colors.basto}; } /* 3 cortes */
   `;
-
-  return css;
 };
 
 export default generateCardCSS;

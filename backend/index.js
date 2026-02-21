@@ -2,11 +2,20 @@ import express from 'express';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 import cors from 'cors';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { GameEngine } from './game.js';
 import { botMakePrediction, botChooseCard } from './bot.js';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 const app = express();
 app.use(cors());
+
+// Servir la compilación de producción del frontend de Vite
+const frontendDistPath = path.join(__dirname, '../frontend/dist');
+app.use(express.static(frontendDistPath));
 
 const httpServer = createServer(app);
 const io = new Server(httpServer, {
@@ -310,5 +319,10 @@ io.on('connection', (socket) => {
   });
 });
 
-const PORT = 3001;
+// Catch-all para SPA: cualquier otra ruta devuelve el index.html
+app.get('*', (req, res) => {
+  res.sendFile(path.join(frontendDistPath, 'index.html'));
+});
+
+const PORT = process.env.PORT || 3001;
 httpServer.listen(PORT, () => { console.log(`Servidor en puerto ${PORT}`); });
