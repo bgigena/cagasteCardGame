@@ -225,3 +225,99 @@ body {
     opacity: 1;
   }
 }
+
+/* 📱 Responsive Design for Mobile (Tablets and Phones) */
+@media (max-width: 1024px),
+(max-height: 500px) {
+  .game-info-badge {
+    transform: translateX(-50%) scale(0.75);
+    transform-origin: top center;
+    top: 5px;
+  }
+
+  .scoreboard-container {
+    top: 5px;
+    right: 5px;
+    transform: scale(0.7);
+    transform-origin: top right;
+  }
+
+  .predictions-sidebar {
+    top: 45px;
+    left: 5px;
+    transform: scale(0.7);
+    transform-origin: top left;
+    min-width: 180px;
+    padding: 10px;
+  }
+
+  .poker-table-container {
+    padding-right: 0;
+  }
+
+  .poker-table {
+    width: 95vw;
+    height: 65vh;
+    border-width: 8px;
+  }
+
+  .player-seat {
+    font-size: 0.70rem;
+    padding: 4px;
+    min-width: 50px;
+  }
+
+  .played-card {
+    width: 35px;
+  }
+
+  .my-hand-container {
+    height: 22vh;
+  }
+
+  .card {
+    width: 65px;
+    height: 98px;
+    margin-left: -20px;
+  }
+}
+
+/* 📱 Extra small phones */
+@media (max-width: 600px) {
+  .game-info-badge {
+    transform: translateX(-50%) scale(0.60);
+  }
+
+  .scoreboard-container {
+    transform: scale(0.50);
+    top: 0;
+    right: 0;
+  }
+
+  .predictions-sidebar {
+    transform: scale(0.55);
+    top: 35px;
+    left: 0;
+  }
+
+  .poker-table {
+    width: 98vw;
+    height: 55vh;
+    border-width: 6px;
+  }
+
+  .card {
+    width: 45px;
+    height: 68px;
+    margin-left: -30px;
+  }
+
+  .my-hand-container {
+    height: 25vh;
+  }
+
+  .my-hand-container>div {
+    transform: scale(0.8);
+    transform-origin: bottom center;
+  }
+}

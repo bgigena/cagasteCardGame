@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useGameStore } from './store.js'
 import { Scoreboard } from './Scoreboard.jsx'
 import { HandResultModal, GameOverModal } from './Modals.jsx'
@@ -11,6 +11,17 @@ function App() {
   const [botCount, setBotCount] = useState(3);
   const [localPred, setLocalPred] = useState(0);
   const [showRules, setShowRules] = useState(false);
+  const [windowWidth, setWindowWidth] = useState(window.innerWidth);
+  const [windowHeight, setWindowHeight] = useState(window.innerHeight);
+
+  useEffect(() => {
+    const handleResize = () => {
+      setWindowWidth(window.innerWidth);
+      setWindowHeight(window.innerHeight);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   const handleJoin = (e) => {
     e.preventDefault();
@@ -26,9 +37,21 @@ function App() {
 
   const getSeatPosition = (index, total) => {
     const angle = (index / total) * Math.PI * 2 + Math.PI / 2;
-    // Borde exacto de la mesa
-    const radiusX = 52;
-    const radiusY = 54;
+    // Borde exacto de la mesa, ajustado para mobile vs desktop
+    const isMobile = windowWidth <= 1024 || windowHeight <= 500;
+    const isSmallMobile = windowWidth <= 600;
+
+    let radiusX = 52;
+    let radiusY = 54;
+
+    if (isSmallMobile) {
+      radiusX = 48;
+      radiusY = 48;
+    } else if (isMobile) {
+      radiusX = 50;
+      radiusY = 50;
+    }
+
     return {
       left: `${50 + Math.cos(angle) * radiusX}% `,
       top: `${50 + Math.sin(angle) * radiusY}% `
