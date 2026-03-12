@@ -1,0 +1,11 @@
+version: '3.8'
+
+services:
+  cagaste-card-game:
+    build: .
+    container_name: cagaste-card-game
+    ports:
+      - "3001:3001"
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
